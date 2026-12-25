@@ -61,6 +61,7 @@ section h2{margin:0 0 8px;font-size:22px}
 .limits{color:var(--mute);max-width:80ch;font-size:14px}
 footer{padding:16px max(3vw,14px) 30px;color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
 .leaflet-container{background:#0a1013;font:inherit}
+.basemap{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9) saturate(.4)}
 .leaflet-tooltip{background:#0d1418;color:var(--ink);border:1px solid var(--line);font-size:12.5px}
 .leaflet-tooltip:before{display:none}
 @media (max-width:900px){main{grid-template-columns:1fr}#map{height:56vh}}
@@ -127,7 +128,7 @@ footer{padding:16px max(3vw,14px) 30px;color:var(--mute);font-size:13px;border-t
  <p class="limits">This is a technology demonstration, not a safety service. For road safety, follow the <a href="https://www.ncm.ae" target="_blank" rel="noopener">National Center of Meteorology</a> and police advisories. From space, fog and very low cloud can look the same, and high cloud can hide fog underneath. The fog image only works in the dark, so the watch ends at 6am, although fog often lasts until 8 or 9am. Each pixel covers a few kilometres, so a single foggy stretch of road can be missed.</p>
 </section>
 
-<footer>Satellite imagery: Meteosat (IODC) Fog/Low Clouds RGB, © EUMETSAT. Map: © OpenStreetMap contributors, © CARTO. AI: NVIDIA Nemotron via OpenRouter. Built as an applied AI architecture demonstration; not affiliated with NCM, EUMETSAT or NVIDIA.</footer>
+<footer>Satellite imagery: Meteosat (IODC) Fog/Low Clouds RGB, © EUMETSAT. Map: © OpenStreetMap contributors. AI: NVIDIA Nemotron via OpenRouter. Built as an applied AI architecture demonstration; not affiliated with NCM, EUMETSAT or NVIDIA.</footer>
 
 <script src="/vendor/leaflet/leaflet.js"></script>
 <script src="/app.js" type="module"></script>
