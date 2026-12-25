@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>UAE Fog Watch · NVIDIA Nemotron reads the satellite</title>
+<meta name="description" content="Every night, NVIDIA's Nemotron vision model reads Meteosat fog imagery over the UAE, and code checks every answer.">
+<link rel="stylesheet" href="/vendor/leaflet/leaflet.css">
+<style>
+:root{--bg:#0d1418;--panel:#141f25;--line:#263640;--ink:#e8eef1;--mute:#8fa3ad;--acc:#76b900;--patchy:#8ec3da;--dense:#f4f8fa;--warn:#ff4fa3;--amber:#f3b13a}
+*{box-sizing:border-box}html,body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 system-ui,-apple-system,"Segoe UI",Roboto,sans-serif}
+a{color:var(--patchy)}button{font:inherit;color:inherit;cursor:pointer}
+header{padding:18px max(3vw,14px) 10px;display:flex;flex-wrap:wrap;gap:10px 24px;align-items:flex-end;justify-content:space-between}
+.kick{font-size:12px;font-weight:800;letter-spacing:.1em;text-transform:uppercase;color:var(--acc)}
+h1{margin:2px 0 0;font-size:clamp(24px,3.4vw,38px);line-height:1.1;letter-spacing:-.5px}
+.sub{color:var(--mute);margin:4px 0 0;max-width:62ch}
+.dates{display:flex;gap:6px;flex-wrap:wrap}
+.chip{border:1px solid var(--line);background:var(--panel);border-radius:999px;padding:6px 12px;font-size:13px;font-weight:700}
+.chip.on{background:var(--ink);color:var(--bg);border-color:var(--ink)}
+main{display:grid;grid-template-columns:minmax(0,1fr) 380px;gap:14px;padding:0 max(3vw,14px) 20px}
+#map{height:min(68vh,640px);border-radius:14px;border:1px solid var(--line);background:#0a1013}
+.panel{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px;display:flex;flex-direction:column;gap:10px;min-height:0}
+.time{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.time b{font-size:28px;font-variant-numeric:tabular-nums}
+.time .mute{font-size:13px}
+.controls{display:grid;grid-template-columns:auto minmax(0,1fr);gap:10px;align-items:center;margin-top:10px}
+.play{width:44px;height:44px;border-radius:50%;border:2px solid var(--ink);background:transparent;font-size:16px}
+input[type=range]{width:100%;accent-color:var(--acc)}
+.opac{display:flex;gap:8px;align-items:center;font-size:13px;color:var(--mute)}
+.opac input{max-width:140px}
+.btn{border:2px solid var(--acc);background:var(--acc);color:#0b1400;border-radius:10px;padding:9px 14px;font-weight:800;min-height:44px}
+.btn.ghost{background:transparent;color:var(--ink);border-color:var(--line)}
+.btn:disabled{opacity:.5;cursor:not-allowed}
+.rows{display:flex;flex-direction:column;gap:6px;overflow:auto}
+.reg{border:1px solid var(--line);border-radius:10px;padding:8px 10px;display:grid;grid-template-columns:14px minmax(0,1fr) auto;gap:4px 10px;align-items:center;cursor:pointer}
+.reg:hover,.reg.sel{border-color:var(--patchy)}
+.sw{width:14px;height:14px;border-radius:4px;border:1px solid #fff6}
+.reg .nm{font-weight:700;font-size:14px}
+.reg .lv{font-weight:800;font-size:13px;text-transform:uppercase;letter-spacing:.03em}
+.reg .why{grid-column:2/4;font-size:12.5px;color:var(--mute)}
+.tag{display:inline-block;font-size:11px;font-weight:800;border-radius:999px;padding:1px 8px;border:1px solid var(--line);margin-left:4px;text-transform:none;letter-spacing:0}
+.tag.ok{background:#173d22;border-color:#2f7a45;color:#9fe3b3}.tag.close{background:#3a3115;border-color:#7a6224;color:#f3d38a}
+.tag.bad{background:#40142a;border-color:#8c2e5c;color:#ffb3d6}.tag.code{color:var(--mute)}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:12.5px;color:var(--mute)}
+.legend span{display:flex;gap:6px;align-items:center}
+.status{font-size:13px;color:var(--mute);min-height:1.5em}
+.err{color:#ffb3d6}
+section{padding:18px max(3vw,14px);border-top:1px solid var(--line)}
+section h2{margin:0 0 8px;font-size:22px}
+.heat{overflow-x:auto}
+.heat table{border-collapse:separate;border-spacing:3px;font-size:12px}
+.heat th{font-weight:600;color:var(--mute);text-align:left;white-space:nowrap;padding-right:8px}
+.heat td{width:22px;height:20px;border-radius:4px;background:#1d2a31;cursor:pointer}
+.heat td.cur{outline:2px solid var(--acc)}
+.heat td.ai{box-shadow:inset 0 -3px 0 var(--acc)}
+.heat .hrs td{background:none;color:var(--mute);cursor:default;font-size:11px;text-align:left}
+.steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(220px,1fr));gap:12px;margin-top:10px}
+.step{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px}
+.step b{display:block;margin-bottom:4px}
+.step p{margin:0;color:var(--mute);font-size:14px}
+.limits{color:var(--mute);max-width:80ch;font-size:14px}
+footer{padding:16px max(3vw,14px) 30px;color:var(--mute);font-size:13px;border-top:1px solid var(--line)}
+.leaflet-container{background:#0a1013;font:inherit}
+.basemap{filter:invert(1) hue-rotate(180deg) brightness(.85) contrast(.9) saturate(.4)}
+.leaflet-tooltip{background:#0d1418;color:var(--ink);border:1px solid var(--line);font-size:12.5px}
+.leaflet-tooltip:before{display:none}
+@media (max-width:900px){main{grid-template-columns:1fr}#map{height:56vh}}
+</style>
+</head>
+<body>
+<header>
+ <div>
+  <div class="kick">NVIDIA Nemotron · Meteosat · UAE</div>
+  <h1>UAE Fog Watch</h1>
+  <p class="sub">Every night, an AI vision model reads the fog satellite image over the UAE, every hour from midnight to 6am. Code checks each of its answers against the image's own pixels.</p>
+ </div>
+ <div class="dates" id="dates"></div>
+</header>
+
+<main>
+ <div>
+  <div id="map" role="img" aria-label="Map of the UAE with fog areas"></div>
+  <div class="controls">
+   <button class="play" id="play" aria-label="Play the night">▶</button>
+   <input type="range" id="slider" min="0" max="0" value="0" aria-label="Time of night">
+  </div>
+  <div class="row" style="display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;margin-top:6px">
+   <div class="legend">
+    <span><i class="sw" style="background:transparent"></i>Clear</span>
+    <span><i class="sw" style="background:var(--patchy)"></i>Patchy fog</span>
+    <span><i class="sw" style="background:var(--dense)"></i>Dense fog</span>
+    <span><i class="sw" style="background:transparent;border:2px dashed var(--warn)"></i>AI and code disagree</span>
+   </div>
+   <label class="opac">Satellite image <input type="range" id="opac" min="0" max="100" value="55"></label>
+  </div>
+ </div>
+
+ <aside class="panel">
+  <div class="time"><b id="clock">--:--</b><span class="mute" id="clocksub">UAE time</span></div>
+  <div class="status" id="status">Loading the night…</div>
+  <div class="rows" id="rows"></div>
+  <div style="display:flex;gap:8px;flex-wrap:wrap">
+   <button class="btn" id="ask">Ask Nemotron about this frame</button>
+   <button class="btn ghost" id="askall">Read every hour</button>
+  </div>
+  <div class="mute" style="font-size:12.5px;color:var(--mute)" id="modelnote"></div>
+ </aside>
+</main>
+
+<section>
+ <h2>The whole night at a glance</h2>
+ <p class="limits" style="margin-top:0">Each square is one 15-minute satellite image, coloured by the code check. A green line under a square means Nemotron has read that frame. Tap a square to jump to it.</p>
+ <div class="heat" id="heat"></div>
+</section>
+
+<section>
+ <h2>How it works</h2>
+ <div class="steps">
+  <div class="step"><b>1 · The satellite</b><p>Meteosat over the Indian Ocean photographs the Gulf every 15 minutes. Its "fog" colour image shows fog and very low cloud as aqua, against pink desert and blue sea.</p></div>
+  <div class="step"><b>2 · The AI reads it</b><p>Each hour, the seven watched areas are cut out side by side and shown to NVIDIA's Nemotron vision model. It rates each one as clear, patchy or dense fog.</p></div>
+  <div class="step"><b>3 · Code checks the AI</b><p>The same image is measured pixel by pixel: what share of each area is fog-coloured? If the AI and the count are a level apart, the answer is flagged. If they're far apart (clear vs dense), the AI's answer is withheld.</p></div>
+  <div class="step"><b>4 · You see what's trusted</b><p>The map shows confirmed answers in full colour and disagreements as dashed pink outlines. Between the hours, the code check alone fills in the 15-minute frames.</p></div>
+ </div>
+</section>
+
+<section>
+ <h2>Limits</h2>
+ <p class="limits">This is a technology demonstration, not a safety service. For road safety, follow the <a href="https://www.ncm.ae" target="_blank" rel="noopener">National Center of Meteorology</a> and police advisories. From space, fog and very low cloud can look the same, and high cloud can hide fog underneath. The fog image only works in the dark, so the watch ends at 6am, although fog often lasts until 8 or 9am. Each pixel covers a few kilometres, so a single foggy stretch of road can be missed.</p>
+</section>
+
+<footer>Satellite imagery: Meteosat (IODC) Fog/Low Clouds RGB, © EUMETSAT. Map: © OpenStreetMap contributors. AI: NVIDIA Nemotron via OpenRouter. Built as an applied AI architecture demonstration; not affiliated with NCM, EUMETSAT or NVIDIA.</footer>
+
+<script src="/vendor/leaflet/leaflet.js"></script>
+<script src="/app.js" type="module"></script>
+</body>
+</html>

@@ -9,8 +9,9 @@ const params = new URLSearchParams(location.search);
 
 // ---- map
 const map = L.map("map", { zoomControl: true, attributionControl: true, scrollWheelZoom: false, zoomSnap: 0.25 }).setView([24.4, 54.6], 7);
-L.tileLayer("https://{s}.basemaps.cartocdn.com/dark_all/{z}/{x}/{y}{r}.png", { subdomains: "abcd", maxZoom: 12,
-  attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> © <a href="https://carto.com/attributions">CARTO</a> · Imagery © EUMETSAT' }).addTo(map);
+// OpenStreetMap's own tiles (free, no key), darkened with a CSS filter to suit the page
+L.tileLayer("https://tile.openstreetmap.org/{z}/{x}/{y}.png", { maxZoom: 12, className: "basemap",
+  attribution: '© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap</a> contributors · Imagery © EUMETSAT' }).addTo(map);
 let overlay = null; const shapes = {};
 
 function drawRegions() {
@@ -65,7 +66,7 @@ function render() {
       <span class="why">${esc(x.why)}${x.note ? ` · <i>"${esc(x.note)}"</i>` : ""}</span></div>`);
   }
   $("rows").innerHTML = rows.join("");
-  $("rows").querySelectorAll(".reg").forEach(el => el.onclick = () => { sel = el.dataset.id; const r = D.regions.find(x => x.id === sel); const [w, s, e, n] = r.box; map.flyToBounds([[s, w], [n, e]], { maxZoom: 9, duration: 0.6 }); render(); });
+  $("rows").querySelectorAll(".reg").forEach(el => el.onclick = () => { sel = el.dataset.id; const r = D.regions.find(x => x.id === sel); const [w, s, e, n] = r.box; map.flyToBounds([[s, w], [n, e]], { maxZoom: 8, duration: 0.6 }); render(); });
   const ai = D.ai[f?.t];
   $("ask").disabled = !f || f.error || !!ai?.ok;
   $("ask").textContent = ai?.ok ? "Nemotron has read this frame ✓" : "Ask Nemotron about this frame";
