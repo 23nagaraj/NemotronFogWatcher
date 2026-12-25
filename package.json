@@ -1,0 +1,10 @@
+{
+  "name": "uae-fog-watch",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "description": "UAE Fog Watch: NVIDIA Nemotron reads Meteosat fog imagery, checked by code.",
+  "engines": { "node": "22.x" },
+  "scripts": { "dev": "MOCK=1 node test/dev-server.js", "test": "node test/unit.mjs" },
+  "dependencies": { "@upstash/redis": "^1.41.1", "pngjs": "^7.0.0" }
+}
